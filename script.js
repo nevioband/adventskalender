@@ -1,4 +1,3 @@
-
 // ====== HIER ANPASSEN ======
 const NAME = 'Schatz';
 const YEAR = 2026;
@@ -97,32 +96,16 @@ async function saveEvent(eventType, door, eventData = {}) {
   }
 }
 
-async function saveWheelResult(door, selectedAnswer, choiceIndex) {
-  try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/advent_events`, {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal'
-      },
-      body: JSON.stringify({
-        event_type: 'wheel_result',
-        door: door,
-        event_data: {
-          selected_answer: selectedAnswer,
-          choice_index: choiceIndex
-        }
-      })
-    });
-
-    if (!response.ok) {
-      console.error('Supabase-Fehler Glücksrad:', await response.text());
-    }
-  } catch (error) {
-    console.error('Verbindung zu Supabase fehlgeschlagen:', error);
-  }
+// Diese Funktion hat im bisherigen Code gefehlt.
+// Sie speichert jede Quiz-Antwort in Supabase.
+async function saveQuizAnswer(door, questionIndex, question, selectedAnswer, correctAnswer, isCorrect) {
+  return saveEvent('quiz_answer', door, {
+    question_number: questionIndex + 1,
+    question: question,
+    selected_answer: selectedAnswer,
+    correct_answer: correctAnswer,
+    correct: isCorrect
+  });
 }
 
 async function saveDoorOpen(door, title) {
@@ -272,42 +255,30 @@ const MINI = {
     box.append(p, b);
   },
 
-pick(c, box) {
-  const msg = el('p', 'big'), ul = el('ul', 'gut');
-  const door = C.indexOf(c) + 1;
+  pick(c, box) {
+    const msg = el('p', 'big'), ul = el('ul', 'gut');
 
-  const draw = ch => {
-    ul.innerHTML = '';
+    const draw = ch => {
+      ul.innerHTML = '';
+      c.list.forEach((t, i) => {
+        const l = el('li', ch != null ? (i === +ch ? 'chosen' : 'dim') : null, t);
+        if (ch == null) l.onclick = () => {
+          if (confirm('Dä Gutschein wähle? Du chasch nume eine näh!')) {
+            save('p23', i);
+            saveEvent('gift_choice', 23, { selected_answer: t, choice_index: i });
+            draw(i);
+          }
+        };
+        ul.append(l);
+      });
+      msg.textContent = ch != null ? 'Du hesch gwählt: ' + c.list[ch] + ' ✅' : 'Wähl guet us, s geit nume eimol!';
+    };
 
-    c.list.forEach((t, i) => {
-      const l = el('li', ch != null ? (i === +ch ? 'chosen' : 'dim') : null, t);
+    const sv = load('p23');
+    draw(sv != null ? +sv : null);
+    box.append(msg, ul);
+  },
 
-      if (ch == null) l.onclick = () => {
-        if (confirm('Dä Gutschein wähle? Du chasch nume eine näh!')) {
-          save('p23', i);
-
-          // Gewählte Gutschein-Antwort in Supabase speichern
-          saveEvent('gift_choice', door, {
-            selected_answer: c.list[i],
-            choice_index: i
-          });
-
-          draw(i);
-        }
-      };
-
-      ul.append(l);
-    });
-
-    msg.textContent = ch != null
-      ? 'Du hesch gwählt: ' + c.list[ch] + ' ✅'
-      : 'Wähl guet us, s geit nume eimol!';
-  };
-
-  const sv = load('p23');
-  draw(sv != null ? +sv : null);
-  box.append(msg, ul);
-},
   wheel(c, box) {
     const n = c.items.length, seg = 2 * Math.PI / n;
     const wrap = el('div', 'wh'), cv = el('canvas'), out = el('p', 'big');
@@ -383,9 +354,9 @@ pick(c, box) {
 
         if (p < 1) requestAnimationFrame(f);
         else {
-save('w11', t);
-saveWheelResult(11, c.items[t].t, t);
-done(t);
+          save('w11', t);
+          saveEvent('wheel_result', 11, { selected_answer: c.items[t].t, choice_index: t });
+          done(t);
         }
       })(t0);
     };
