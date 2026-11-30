@@ -97,14 +97,32 @@ async function saveEvent(eventType, door, eventData = {}) {
   }
 }
 
-async function saveQuizAnswer(door, questionIndex, question, selectedAnswer, correctAnswer, isCorrect) {
-  return saveEvent('quiz_answer', door, {
-    question_number: questionIndex + 1,
-    question: question,
-    selected_answer: selectedAnswer,
-    correct_answer: correctAnswer,
-    correct: isCorrect
-  });
+async function saveWheelResult(door, selectedAnswer, choiceIndex) {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/advent_events`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({
+        event_type: 'wheel_result',
+        door: door,
+        event_data: {
+          selected_answer: selectedAnswer,
+          choice_index: choiceIndex
+        }
+      })
+    });
+
+    if (!response.ok) {
+      console.error('Supabase-Fehler Glücksrad:', await response.text());
+    }
+  } catch (error) {
+    console.error('Verbindung zu Supabase fehlgeschlagen:', error);
+  }
 }
 
 async function saveDoorOpen(door, title) {
@@ -365,8 +383,9 @@ pick(c, box) {
 
         if (p < 1) requestAnimationFrame(f);
         else {
-          save('w11', t);
-          done(t);
+save('w11', t);
+saveWheelResult(11, c.items[t].t, t);
+done(t);
         }
       })(t0);
     };
