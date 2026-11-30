@@ -1,3 +1,4 @@
+
 // ====== HIER ANPASSEN ======
 const NAME = 'Schatz';
 const YEAR = 2026;
@@ -66,11 +67,12 @@ const C = [
 const ORDER = [7, 19, 2, 14, 23, 9, 4, 16, 12, 21, 1, 18, 6, 24, 10, 3, 15, 22, 8, 13, 5, 20, 11, 17];
 const $ = id => document.getElementById(id);
 const test = location.hash === '#test';
+
 // Supabase-Verbindung
 const SUPABASE_URL = 'https://pevbatriwflgztyqgqyi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_8HrSgWKA8emltfE80O4oww_MK0ARHpS';
 
-async function saveQuizAnswer(door, questionIndex, question, selectedAnswer, correctAnswer, isCorrect) {
+async function saveEvent(eventType, door, eventData = {}) {
   try {
     const response = await fetch(`${SUPABASE_URL}/rest/v1/advent_events`, {
       method: 'POST',
@@ -81,26 +83,37 @@ async function saveQuizAnswer(door, questionIndex, question, selectedAnswer, cor
         'Prefer': 'return=minimal'
       },
       body: JSON.stringify({
-        event_type: 'quiz_answer',
+        event_type: eventType,
         door: door,
-        event_data: {
-          question_number: questionIndex + 1,
-          question: question,
-          selected_answer: selectedAnswer,
-          correct_answer: correctAnswer,
-          correct: isCorrect
-        }
+        event_data: eventData
       })
     });
 
     if (!response.ok) {
-      console.error('Supabase-Fehler:', await response.text());
+      console.error('Supabase-Fehler:', response.status, await response.text());
     }
   } catch (error) {
     console.error('Verbindung zu Supabase fehlgeschlagen:', error);
   }
 }
-let seen = []; try { seen = JSON.parse(localStorage.getItem('adv' + YEAR) || '[]') } catch (e) { }
+
+async function saveQuizAnswer(door, questionIndex, question, selectedAnswer, correctAnswer, isCorrect) {
+  return saveEvent('quiz_answer', door, {
+    question_number: questionIndex + 1,
+    question: question,
+    selected_answer: selectedAnswer,
+    correct_answer: correctAnswer,
+    correct: isCorrect
+  });
+}
+
+async function saveDoorOpen(door, title) {
+  return saveEvent('door_opened', door, { title: title });
+}
+
+let seen = [];
+try { seen = JSON.parse(localStorage.getItem('adv' + YEAR) || '[]') } catch (e) { }
+
 function state(n) {
   const d = new Date(), y = d.getFullYear(), m = d.getMonth(), t = d.getDate();
   if (test) return 'open';
@@ -108,149 +121,454 @@ function state(n) {
   if (y < YEAR || m < 11) return 'locked';
   return t === n ? 'today' : t > n ? 'open' : 'locked';
 }
-function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2400) }
+
+function toast(s) {
+  const t = $('toast');
+  t.textContent = s;
+  t.classList.add('show');
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
 function render() {
   $('grid').innerHTML = ORDER.map(n => {
     const s = state(n), o = seen.includes(n);
     return `<div class="door ${s === 'locked' ? 'locked' : ''} ${s === 'today' ? 'today' : ''} ${o ? 'opened' : ''}"><button data-n="${n}" aria-label="Türchen ${n}${o ? ' (schon geöffnet)' : ''}">${o ? `<span class="emo">${C[n - 1].e}</span><span class="tag">${n}</span>` : `<span class="num">${n}</span>`}</button></div>`;
   }).join('');
 }
+
 const mem = {};
-function load(k) { if (test) return mem[k] ?? null; try { return localStorage.getItem('adv' + YEAR + k) } catch (e) { return null } }
-function save(k, v) { mem[k] = v; if (!test) { try { localStorage.setItem('adv' + YEAR + k, v) } catch (e) { } } }
-function el(t, cls, txt) { const n = document.createElement(t); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n }
+
+function load(k) {
+  if (test) return mem[k] ?? null;
+  try { return localStorage.getItem('adv' + YEAR + k) } catch (e) { return null }
+}
+
+function save(k, v) {
+  mem[k] = v;
+  if (!test) {
+    try { localStorage.setItem('adv' + YEAR + k, v) } catch (e) { }
+  }
+}
+
+function el(t, cls, txt) {
+  const n = document.createElement(t);
+  if (cls) n.className = cls;
+  if (txt != null) n.textContent = txt;
+  return n;
+}
+
 const MINI = {
   scratch(c, box) {
     const w = el('div', 'scr'), u = el('div', 'under', c.secret), cv = el('canvas');
     cv.width = 340; cv.height = 150; w.append(u, cv); box.append(w);
-    const g = cv.getContext('2d'); g.fillStyle = '#b9b9c4'; g.fillRect(0, 0, 340, 150);
-    g.fillStyle = '#fffa'; g.font = '700 22px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('Rubbel mich ✨', 170, 82);
-    g.globalCompositeOperation = 'destination-out'; let down = false;
-    const pt = e => { const r = cv.getBoundingClientRect(); g.beginPath(); g.arc((e.clientX - r.left) * 340 / r.width, (e.clientY - r.top) * 150 / r.height, 20, 0, 7); g.fill() };
+    const g = cv.getContext('2d');
+    g.fillStyle = '#b9b9c4'; g.fillRect(0, 0, 340, 150);
+    g.fillStyle = '#fffa'; g.font = '700 22px Nunito, sans-serif';
+    g.textAlign = 'center'; g.fillText('Rubbel mich ✨', 170, 82);
+    g.globalCompositeOperation = 'destination-out';
+    let down = false;
+    const pt = e => {
+      const r = cv.getBoundingClientRect();
+      g.beginPath();
+      g.arc((e.clientX - r.left) * 340 / r.width, (e.clientY - r.top) * 150 / r.height, 20, 0, 7);
+      g.fill();
+    };
     cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); pt(e) };
-    cv.onpointermove = e => down && pt(e); cv.onpointerup = () => down = false;
+    cv.onpointermove = e => down && pt(e);
+    cv.onpointerup = () => down = false;
   },
+
   quiz(c, box) {
-    let i = 0, s = 0; const q = el('div'); box.append(q);
+    let i = 0, s = 0;
+    const q = el('div');
+    const door = C.indexOf(c) + 1;
+    box.append(q);
+
     const show = () => {
       q.innerHTML = '';
-      if (i >= c.qs.length) { q.append(el('p', 'big', s + ' / ' + c.qs.length), el('p', null, c.res[Math.min(c.res.length - 1, Math.floor(s / c.qs.length * c.res.length))])); return }
-      const k = c.qs[i]; q.append(el('p', 'big', k.q));
-      k.a.forEach((t, j) => { const b = el('button', 'opt', t); b.onclick = () => { if (j === k.ok) s++; i++; show() }; q.append(b) });
+
+      if (i >= c.qs.length) {
+        q.append(
+          el('p', 'big', s + ' / ' + c.qs.length),
+          el('p', null, c.res[Math.min(c.res.length - 1, Math.floor(s / c.qs.length * c.res.length))])
+        );
+        return;
+      }
+
+      const questionIndex = i;
+      const question = c.qs[questionIndex];
+      q.append(el('p', 'big', question.q));
+
+      question.a.forEach((answer, answerIndex) => {
+        const b = el('button', 'opt', answer);
+
+        b.onclick = () => {
+          const isCorrect = answerIndex === question.ok;
+
+          saveQuizAnswer(
+            door,
+            questionIndex,
+            question.q,
+            answer,
+            question.a[question.ok],
+            isCorrect
+          );
+
+          if (isCorrect) s++;
+          i++;
+          show();
+        };
+
+        q.append(b);
+      });
     };
+
     show();
   },
+
   reveal(c, box) {
     const row = el('div', 'row'), out = el('div');
-    c.items.forEach(it => { const b = el('button', 'opt', it.b); b.onclick = () => { if (b.dataset.d) return; b.dataset.d = 1; b.classList.add('seen'); out.append(el('div', 'rv', it.t)) }; row.append(b) });
+    c.items.forEach(it => {
+      const b = el('button', 'opt', it.b);
+      b.onclick = () => {
+        if (b.dataset.d) return;
+        b.dataset.d = 1;
+        b.classList.add('seen');
+        out.append(el('div', 'rv', it.t));
+      };
+      row.append(b);
+    });
     box.append(row, out);
   },
+
   reasons(c, box) {
-    let i = 0; const p = el('p', 'big', c.start || '💖'), b = el('button', 'btn', c.btn || 'Gib mer e Grund');
-    b.onclick = () => { p.textContent = (i % c.items.length + 1) + '/' + c.items.length + ': ' + c.items[i % c.items.length]; i++; b.textContent = c.btn2 || 'Nomal e Grund' };
+    let i = 0;
+    const p = el('p', 'big', c.start || '💖');
+    const b = el('button', 'btn', c.btn || 'Gib mer e Grund');
+    b.onclick = () => {
+      p.textContent = (i % c.items.length + 1) + '/' + c.items.length + ': ' + c.items[i % c.items.length];
+      i++;
+      b.textContent = c.btn2 || 'Nomal e Grund';
+    };
     box.append(p, b);
   },
+
   pick(c, box) {
     const msg = el('p', 'big'), ul = el('ul', 'gut');
+
     const draw = ch => {
       ul.innerHTML = '';
       c.list.forEach((t, i) => {
         const l = el('li', ch != null ? (i === +ch ? 'chosen' : 'dim') : null, t);
-        if (ch == null) l.onclick = () => { if (confirm('Dä Gutschein wähle? Du chasch nume eine näh!')) { save('p23', i); draw(i) } };
+        if (ch == null) l.onclick = () => {
+          if (confirm('Dä Gutschein wähle? Du chasch nume eine näh!')) {
+            save('p23', i);
+            draw(i);
+          }
+        };
         ul.append(l);
       });
       msg.textContent = ch != null ? 'Du hesch gwählt: ' + c.list[ch] + ' ✅' : 'Wähl guet us, s geit nume eimol!';
     };
-    const sv = load('p23'); draw(sv != null ? +sv : null); box.append(msg, ul);
+
+    const sv = load('p23');
+    draw(sv != null ? +sv : null);
+    box.append(msg, ul);
   },
+
   wheel(c, box) {
-    const n = c.items.length, seg = 2 * Math.PI / n, wrap = el('div', 'wh'), cv = el('canvas'), out = el('p', 'big'), btn = el('button', 'btn', 'Dräi! (nur einisch)');
-    cv.width = cv.height = 320; wrap.append(el('div', 'pin', '▼'), cv); box.append(wrap, out, btn);
-    const g = cv.getContext('2d'), cols = ['#c8283c', '#f6d27a', '#2f6b46', '#8f1428', '#e9b949', '#1d4a30'];
+    const n = c.items.length, seg = 2 * Math.PI / n;
+    const wrap = el('div', 'wh'), cv = el('canvas'), out = el('p', 'big');
+    const btn = el('button', 'btn', 'Dräi! (nur einisch)');
+    cv.width = cv.height = 320;
+    wrap.append(el('div', 'pin', '▼'), cv);
+    box.append(wrap, out, btn);
+
+    const g = cv.getContext('2d');
+    const cols = ['#c8283c', '#f6d27a', '#2f6b46', '#8f1428', '#e9b949', '#1d4a30'];
     let ang = 0;
+
     const draw = () => {
-      g.clearRect(0, 0, 320, 320); g.save(); g.translate(160, 160); g.rotate(ang);
+      g.clearRect(0, 0, 320, 320);
+      g.save();
+      g.translate(160, 160);
+      g.rotate(ang);
+
       for (let i = 0; i < n; i++) {
-        const a0 = i * seg; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 150, a0, a0 + seg); g.closePath();
-        g.fillStyle = cols[i % cols.length]; g.fill(); g.strokeStyle = '#fff8ea'; g.lineWidth = 3; g.stroke();
-        g.save(); g.rotate(a0 + seg / 2); g.textAlign = 'right'; g.fillStyle = (i % cols.length === 1 || i % cols.length === 4) ? '#3a1520' : '#fff8ea';
-        g.font = '700 15px Nunito, sans-serif'; g.fillText(c.items[i].l, 138, 5); g.restore();
+        const a0 = i * seg;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.arc(0, 0, 150, a0, a0 + seg);
+        g.closePath();
+        g.fillStyle = cols[i % cols.length];
+        g.fill();
+        g.strokeStyle = '#fff8ea';
+        g.lineWidth = 3;
+        g.stroke();
+
+        g.save();
+        g.rotate(a0 + seg / 2);
+        g.textAlign = 'right';
+        g.fillStyle = (i % cols.length === 1 || i % cols.length === 4) ? '#3a1520' : '#fff8ea';
+        g.font = '700 15px Nunito, sans-serif';
+        g.fillText(c.items[i].l, 138, 5);
+        g.restore();
       }
-      g.restore(); g.beginPath(); g.arc(160, 160, 16, 0, 7); g.fillStyle = '#fff8ea'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#8f1428'; g.stroke();
+
+      g.restore();
+      g.beginPath();
+      g.arc(160, 160, 16, 0, 7);
+      g.fillStyle = '#fff8ea';
+      g.fill();
+      g.lineWidth = 3;
+      g.strokeStyle = '#8f1428';
+      g.stroke();
     };
-    const done = t => { out.textContent = '🎉 ' + c.items[t].t; btn.hidden = true };
+
+    const done = t => {
+      out.textContent = '🎉 ' + c.items[t].t;
+      btn.hidden = true;
+    };
+
     const sv = load('w11');
-    if (sv != null) { ang = -Math.PI / 2 - (+sv + .5) * seg; draw(); done(+sv) } else draw();
+    if (sv != null) {
+      ang = -Math.PI / 2 - (+sv + .5) * seg;
+      draw();
+      done(+sv);
+    } else draw();
+
     btn.onclick = () => {
-      btn.disabled = true; const t = Math.floor(Math.random() * n);
+      btn.disabled = true;
+      const t = Math.floor(Math.random() * n);
       const base = -Math.PI / 2 - (t + .5) * seg + (Math.random() - .5) * .7 * seg;
-      const end = base + 2 * Math.PI * (Math.ceil((ang - base) / (2 * Math.PI)) + 5), a0 = ang, t0 = performance.now(), D = 5200;
+      const end = base + 2 * Math.PI * (Math.ceil((ang - base) / (2 * Math.PI)) + 5);
+      const a0 = ang, t0 = performance.now(), D = 5200;
+
       (function f(now) {
-        const p = Math.min(1, (now - t0) / D); ang = a0 + (end - a0) * (1 - Math.pow(1 - p, 4)); draw();
-        if (p < 1) requestAnimationFrame(f); else { save('w11', t); done(t) }
+        const p = Math.min(1, (now - t0) / D);
+        ang = a0 + (end - a0) * (1 - Math.pow(1 - p, 4));
+        draw();
+
+        if (p < 1) requestAnimationFrame(f);
+        else {
+          save('w11', t);
+          done(t);
+        }
       })(t0);
     };
   },
+
   scan(c, box) {
-    const pad = el('div', 'scan', '👆'), bar = el('div', 'bar'), fill = el('i'), out = el('p', 'big');
-    bar.append(fill); out.style.whiteSpace = 'pre-line'; box.append(pad, bar, out); let t = null, p = 0;
-    const reset = () => { pad.classList.remove('on'); if (p < 100) { clearInterval(t); p = 0; fill.style.width = '0' } };
-    pad.onpointerdown = () => {
-      if (p >= 100) return; pad.classList.add('on'); clearInterval(t);
-      t = setInterval(() => { p += 2; fill.style.width = p + '%'; if (p >= 100) { clearInterval(t); pad.classList.remove('on'); out.textContent = c.result } }, 50);
+    const pad = el('div', 'scan', '👆'), bar = el('div', 'bar');
+    const fill = el('i'), out = el('p', 'big');
+    bar.append(fill);
+    out.style.whiteSpace = 'pre-line';
+    box.append(pad, bar, out);
+    let t = null, p = 0;
+
+    const reset = () => {
+      pad.classList.remove('on');
+      if (p < 100) {
+        clearInterval(t);
+        p = 0;
+        fill.style.width = '0';
+      }
     };
-    pad.onpointerup = pad.onpointerleave = pad.onpointercancel = reset; pad.oncontextmenu = e => e.preventDefault();
+
+    pad.onpointerdown = () => {
+      if (p >= 100) return;
+      pad.classList.add('on');
+      clearInterval(t);
+      t = setInterval(() => {
+        p += 2;
+        fill.style.width = p + '%';
+        if (p >= 100) {
+          clearInterval(t);
+          pad.classList.remove('on');
+          out.textContent = c.result;
+        }
+      }, 50);
+    };
+
+    pad.onpointerup = pad.onpointerleave = pad.onpointercancel = reset;
+    pad.oncontextmenu = e => e.preventDefault();
   },
+
   letter(c, box) {
-    const p = el('p', 'let'), b = el('button', 'btn', '🎁 Mis Gschänk'), out = el('p', 'big'); b.hidden = true; let i = 0;
-    const t = setInterval(() => { if (!p.isConnected) return clearInterval(t); p.textContent = c.letter.slice(0, ++i); if (i >= c.letter.length) { clearInterval(t); b.hidden = false } }, 38);
+    const p = el('p', 'let'), b = el('button', 'btn', '🎁 Mis Gschänk');
+    const out = el('p', 'big');
+    b.hidden = true;
+    let i = 0;
+
+    const t = setInterval(() => {
+      if (!p.isConnected) return clearInterval(t);
+      p.textContent = c.letter.slice(0, ++i);
+      if (i >= c.letter.length) {
+        clearInterval(t);
+        b.hidden = false;
+      }
+    }, 38);
+
     p.onclick = () => { i = c.letter.length - 1 };
-    b.onclick = () => { out.textContent = c.gift; b.hidden = true };
+    b.onclick = () => {
+      out.textContent = c.gift;
+      b.hidden = true;
+    };
     box.append(p, b, out);
   }
 };
+
 function fillExtras(c) {
-  const mb = $('mb'); mb.innerHTML = '';
-  if (c.imgs) { const g = el('div', 'gal'); c.imgs.forEach(src => { const im = el('img'); im.src = src; im.alt = ''; g.append(im) }); mb.append(g) }
-  if (c.video) { const v = el('video'); v.src = c.video; v.controls = true; v.playsInline = true; v.preload = 'metadata'; mb.append(v) }
-  if (c.audio) { const a = el('audio'); a.src = c.audio; a.controls = true; a.preload = 'none'; mb.append(a) }
-  if (c.link) { const a = el('a', 'btn', c.link.l); a.href = c.link.u; a.target = '_blank'; a.rel = 'noopener'; mb.append(a) }
+  const mb = $('mb');
+  mb.innerHTML = '';
+
+  if (c.imgs) {
+    const g = el('div', 'gal');
+    c.imgs.forEach(src => {
+      const im = el('img');
+      im.src = src;
+      im.alt = '';
+      g.append(im);
+    });
+    mb.append(g);
+  }
+
+  if (c.video) {
+    const v = el('video');
+    v.src = c.video;
+    v.controls = true;
+    v.playsInline = true;
+    v.preload = 'metadata';
+    mb.append(v);
+  }
+
+  if (c.audio) {
+    const a = el('audio');
+    a.src = c.audio;
+    a.controls = true;
+    a.preload = 'none';
+    mb.append(a);
+  }
+
+  if (c.link) {
+    const a = el('a', 'btn', c.link.l);
+    a.href = c.link.u;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    mb.append(a);
+  }
+
   if (c.mini && MINI[c.mini]) MINI[c.mini](c, mb);
 }
-function closeM() { $('modal').classList.remove('show'); $('mb').innerHTML = '' }
+
+function closeM() {
+  $('modal').classList.remove('show');
+  $('mb').innerHTML = '';
+}
+
 $('grid').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button');
+  if (!b) return;
+
   const n = +b.dataset.n, s = state(n);
+
   if (s === 'locked') {
-    b.parentNode.classList.add('shake'); setTimeout(() => b.parentNode.classList.remove('shake'), 400);
-    toast('Psst, noch nicht! Türchen ' + n + ' öffnet sich am ' + n + '. Dezember 🎄'); return;
+    b.parentNode.classList.add('shake');
+    setTimeout(() => b.parentNode.classList.remove('shake'), 400);
+    toast('Psst, noch nicht! Türchen ' + n + ' öffnet sich am ' + n + '. Dezember 🎄');
+    return;
   }
-  const c = C[n - 1]; $('me').textContent = c.e; $('mt').textContent = c.t; $('mx').textContent = c.x;
+
+  const c = C[n - 1];
+
+  // Türchen in Supabase speichern
+  saveDoorOpen(n, c.t);
+
+  $('me').textContent = c.e;
+  $('mt').textContent = c.t;
+  $('mx').textContent = c.x;
+
   const mi = $('mi');
-  if (c.img) { mi.src = c.img; mi.hidden = false } else { mi.hidden = true; mi.removeAttribute('src') }
+  if (c.img) {
+    mi.src = c.img;
+    mi.hidden = false;
+  } else {
+    mi.hidden = true;
+    mi.removeAttribute('src');
+  }
+
   fillExtras(c);
   $('modal').classList.add('show');
-  if (!seen.includes(n)) { seen.push(n); if (!test) { try { localStorage.setItem('adv' + YEAR, JSON.stringify(seen)) } catch (e) { } } render() }
+
+  if (!seen.includes(n)) {
+    seen.push(n);
+    if (!test) {
+      try { localStorage.setItem('adv' + YEAR, JSON.stringify(seen)) } catch (e) { }
+    }
+    render();
+  }
 });
+
 $('mc').onclick = closeM;
-$('modal').onclick = e => { if (e.target === $('modal')) closeM() };
+$('modal').onclick = e => {
+  if (e.target === $('modal')) closeM();
+};
+
 $('title').textContent = 'Für di, mi ' + NAME + ' ❤️';
+
 const d = new Date();
-$('sub').textContent = (d.getFullYear() === YEAR && d.getMonth() === 11 && d.getDate() <= 24) ? 'Heute ist der ' + d.getDate() + '. Dezember – das leuchtende Türchen wartet auf dich.' : 'Vom 1. bis 24. Dezember wartet jeden Tag eine Überraschung auf dich.';
+$('sub').textContent = (d.getFullYear() === YEAR && d.getMonth() === 11 && d.getDate() <= 24)
+  ? 'Heute ist der ' + d.getDate() + '. Dezember – das leuchtende Türchen wartet auf dich.'
+  : 'Vom 1. bis 24. Dezember wartet jeden Tag eine Überraschung auf dich.';
+
 if (test) $('testbar').innerHTML = '<div class="test">Testmodus: alle Türchen offen</div>';
+
 render();
+
 // Schnee
-const cv = $('snow'), x = cv.getContext('2d'); let W, H, F = [];
-function size() { W = cv.width = innerWidth; H = cv.height = innerHeight }
-size(); addEventListener('resize', size);
+const cv = $('snow'), x = cv.getContext('2d');
+let W, H, F = [];
+
+function size() {
+  W = cv.width = innerWidth;
+  H = cv.height = innerHeight;
+}
+
+size();
+addEventListener('resize', size);
+
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  for (let i = 0; i < 70; i++)F.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.5 + .8, s: Math.random() * .8 + .3, d: Math.random() * 6 });
-  (function tick() {
-    x.clearRect(0, 0, W, H); x.fillStyle = '#fff';
-    F.forEach(f => {
-      f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .4; if (f.y > H) { f.y = -5; f.x = Math.random() * W }
-      x.globalAlpha = .4 + f.r / 5; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill()
+  for (let i = 0; i < 70; i++) {
+    F.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 2.5 + .8,
+      s: Math.random() * .8 + .3,
+      d: Math.random() * 6
     });
-    requestAnimationFrame(tick)
+  }
+
+  (function tick() {
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = '#fff';
+
+    F.forEach(f => {
+      f.y += f.s;
+      f.d += .01;
+      f.x += Math.sin(f.d) * .4;
+
+      if (f.y > H) {
+        f.y = -5;
+        f.x = Math.random() * W;
+      }
+
+      x.globalAlpha = .4 + f.r / 5;
+      x.beginPath();
+      x.arc(f.x, f.y, f.r, 0, 7);
+      x.fill();
+    });
+
+    requestAnimationFrame(tick);
   })();
 }
