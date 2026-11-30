@@ -66,6 +66,40 @@ const C = [
 const ORDER = [7, 19, 2, 14, 23, 9, 4, 16, 12, 21, 1, 18, 6, 24, 10, 3, 15, 22, 8, 13, 5, 20, 11, 17];
 const $ = id => document.getElementById(id);
 const test = location.hash === '#test';
+// Supabase-Verbindung
+const SUPABASE_URL = 'https://pevbatriwflgztyqgqyi.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_8HrSgWKA8emltfE80O4oww_MK0ARHpS';
+
+async function saveQuizAnswer(door, questionIndex, question, selectedAnswer, correctAnswer, isCorrect) {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/advent_events`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({
+        event_type: 'quiz_answer',
+        door: door,
+        event_data: {
+          question_number: questionIndex + 1,
+          question: question,
+          selected_answer: selectedAnswer,
+          correct_answer: correctAnswer,
+          correct: isCorrect
+        }
+      })
+    });
+
+    if (!response.ok) {
+      console.error('Supabase-Fehler:', await response.text());
+    }
+  } catch (error) {
+    console.error('Verbindung zu Supabase fehlgeschlagen:', error);
+  }
+}
 let seen = []; try { seen = JSON.parse(localStorage.getItem('adv' + YEAR) || '[]') } catch (e) { }
 function state(n) {
   const d = new Date(), y = d.getFullYear(), m = d.getMonth(), t = d.getDate();

@@ -1,0 +1,11 @@
+{
+  "remoteName": "origin",
+  "projects": [
+    {
+      "id": "prj_DpikBmTnEcmRKcdvDNgsITQyxsEE",
+      "name": "adventskalender",
+      "directory": ".",
+      "orgId": "team_6Lp4W5PWYOxZZrqxPZK7ZNoj"
+    }
+  ]
+}
