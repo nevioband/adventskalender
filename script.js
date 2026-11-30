@@ -254,29 +254,42 @@ const MINI = {
     box.append(p, b);
   },
 
-  pick(c, box) {
-    const msg = el('p', 'big'), ul = el('ul', 'gut');
+pick(c, box) {
+  const msg = el('p', 'big'), ul = el('ul', 'gut');
+  const door = C.indexOf(c) + 1;
 
-    const draw = ch => {
-      ul.innerHTML = '';
-      c.list.forEach((t, i) => {
-        const l = el('li', ch != null ? (i === +ch ? 'chosen' : 'dim') : null, t);
-        if (ch == null) l.onclick = () => {
-          if (confirm('Dä Gutschein wähle? Du chasch nume eine näh!')) {
-            save('p23', i);
-            draw(i);
-          }
-        };
-        ul.append(l);
-      });
-      msg.textContent = ch != null ? 'Du hesch gwählt: ' + c.list[ch] + ' ✅' : 'Wähl guet us, s geit nume eimol!';
-    };
+  const draw = ch => {
+    ul.innerHTML = '';
 
-    const sv = load('p23');
-    draw(sv != null ? +sv : null);
-    box.append(msg, ul);
-  },
+    c.list.forEach((t, i) => {
+      const l = el('li', ch != null ? (i === +ch ? 'chosen' : 'dim') : null, t);
 
+      if (ch == null) l.onclick = () => {
+        if (confirm('Dä Gutschein wähle? Du chasch nume eine näh!')) {
+          save('p23', i);
+
+          // Gewählte Gutschein-Antwort in Supabase speichern
+          saveEvent('gift_choice', door, {
+            selected_answer: c.list[i],
+            choice_index: i
+          });
+
+          draw(i);
+        }
+      };
+
+      ul.append(l);
+    });
+
+    msg.textContent = ch != null
+      ? 'Du hesch gwählt: ' + c.list[ch] + ' ✅'
+      : 'Wähl guet us, s geit nume eimol!';
+  };
+
+  const sv = load('p23');
+  draw(sv != null ? +sv : null);
+  box.append(msg, ul);
+},
   wheel(c, box) {
     const n = c.items.length, seg = 2 * Math.PI / n;
     const wrap = el('div', 'wh'), cv = el('canvas'), out = el('p', 'big');
