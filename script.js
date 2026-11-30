@@ -3,9 +3,9 @@ const NAME = 'Schatz';
 const YEAR = 2026;
 // 24 Türchen: e = Emoji, t = Titel, x = Text. Reihenfolge = Tag 1 bis 24.
 const C = [
-  { e: '🍫', t: 'Erste Türrli', x: 'Mir probiere zäme Rezepte für Shakes' },
+  { e: '🍫', t: 'Erste Türrli', x: 'Mir probiere zäme Rezept für Shakes' },
   { e: '🏃', t: 'Zit dusse', x: 'E Winter Spaziergang' },
-  { e: '⛸️', t: 'Wär isch Elsa? Du bisch mini Is-Königin', x: 'Guetschin für go Schlöfle' },
+  { e: '⛸️', t: 'Wär isch Elsa? Du bisch mini Is-Königin und ou die einzigi Is-Königin!', x: 'Guetschin für go Schlöfle' },
   { e: '💆', t: 'Massage-Guetschin', x: 'E Massage nur für di' },
   { e: '📸', t: 'Erinnerig', x: 'Üses schönste Bild vo dem Jahr', img: 'img/JokerHarley.jpeg' },
   { e: '🎅', t: 'Nikolaus-Check', x: 'Dr Nikolaus muess prüefe, ob du das Jahr brav gsi bisch. Heb dr Finger 3 Sekunde ufe Scanner:', mini: 'scan',
@@ -19,8 +19,8 @@ const C = [
   ] },
   { e: '❓', t: 'Wie guet kennsch du mi?', x: '', mini: 'quiz',
     qs: [
-      { q: 'Weli Berich vo IT interessiert mi am meiste?', a: ['Game Engineer', 'Data Scientist', 'Cyber-Security Specialist'], ok: 2 },
-      { q: 'Wele Töff würdi am eherste nä?', a: ['KTM EXC 300', 'KTM EXC 450', 'KTM EXC 500'], ok: 0 },
+      { q: 'Wele Berich vo IT interessiert mi am meiste?', a: ['Game Engineer', 'Data Scientist', 'Cyber-Security Specialist'], ok: 2 },
+      { q: 'Wele Töff würdi jetzt momentan am eherste nä?', a: ['KTM EXC 300', 'KTM EXC 450', 'KTM EXC 500'], ok: 0 },
       { q: 'Weles Outo würdi am eherste nä?', a: ['Nissan Skyline GTR R34', 'BMW M3 F80', 'Porsche 992 GT3 RS'], ok: 1 },
       { q: 'Weles Game zocki momentan am meischte?', a: ['Rocket League', 'Brawl Stars', 'Hogwarts Legacy'], ok: 1 }
     ],
@@ -45,7 +45,7 @@ const C = [
       { q: '💚 😾 🎄 – Wele Film isch das?', a: ['Dr Grinch', 'Dr Polarexpress', 'Santa Clause'], ok: 0 },
       { q: '🦌 🔴 👃 – Wär isch das?', a: ['Bambi', 'Rudolph', 'Dr Nussknacker'], ok: 1 },
       { q: '🚗 ⚡ 🏁 – Wele Film isch das?', a: ['Cars', 'Fast & Furious', 'Gran Turismo'], ok: 0 },
-      { q: '👓 ⚡ 🐍 🏰 – Wele Film isch das?', a: ['Der Herr der Ringe', 'Harry Potter', 'Der Hobbit'], ok: 0 }
+      { q: '👓 ⚡ 🐍 🏰 – Wele Film isch das?', a: ['Der Herr der Ringe', 'Harry Potter', 'Der Hobbit'], ok: 1 }
     ],
     res: ['Hm, vilicht eifach z wenig Wiehnachtsfilm gluegt 😄', 'Nid schlächt!', 'Alles richtig – Wiehnachts-Profi! 🎄'] },
   { e: '👑', t: 'Du bestimmsch', x: 'Gutschein: Bim nächschte Träffe bestimmsch du alles – Programm, Znacht, Musig. Ig säg zu allem Ja.' },
@@ -57,7 +57,7 @@ const C = [
   { e: '💖', t: 'Gründ, wieso dasi di liebe', x: 'Tipp uf e Chnopf – jedes Mal chunnt e neue Grund.', mini: 'reasons',
     items: ['Wöu du mi zum Lache bringsch, au wenn ig grad kei Luscht ha.', 'Wöu ig bi dir ganz ig säuber cha si.', 'Wöu du so schön lachsch.', 'Wöu du immer für mi da bisch.', 'Wöu mir zäme jede Blödsinn chöi mache.', 'Wöu du mi ufstellsch, wenns mir nid guet geit.', 'Wöu du so verständnisvou bisch.', 'Wöu mir über aues chönne rede.', 'Wöu du mi versteisch, ohni dass ig viel muess hin und her erkläre und rechtfertige.', 'Wöu du dini eigeni Meinig hesch.', 'Wöu Zit mit dir immer so churz isch.', 'Wöu es mit dir eifach schön isch.'] },
   { e: '📸', t: 'Fotisammlig', x: 'Üsi schönschte Momänt vo dem Jahr. Wisch dure!', imgs: ['img/EXC1.jpeg', 'img/EXC2.jpeg', 'img/f&f.jpeg', 'img/Meilestei.jpeg', 'img/Schlafe.jpeg', 'img/Töff1.jpeg', 'img/Töff2.jpeg', 'img/TuningWorld.jpeg',] },
-  { e: '🎁', t: 'Gutschiiheft', x: 'Wähl eine Gutschein us. Aber Achtung: Du chasch nume eine näh!', mini: 'pick', list: ['🎬 Kino- oder Filmabe, vo dir usgsuecht', '🍝 Mir choche zäme', '🚶 E Spaziergang, wo du bestimmsch', '🤗 Umarmig uf Abruf'] },
+  { e: '🎁', t: 'Gutschine', x: 'Wäu e Guetschein us. Aber Achtung: Du chasch nume eine nä!', mini: 'pick', list: ['🎬 Kino- oder Filmabe, vo dir usgsuecht', '🍝 Mir choche zäme', '🚶 E Spaziergang, wo du bestimmsch', '🤗 Umarmig denn wenn du wetsch'] },
   { e: '❤️', t: 'Frohi Wiehnachte!', x: '', mini: 'letter',
     letter: 'Liebs ' + NAME + ',\n\ndas isch es unglaublich Jahr mit dir gsi. Du hesch mi zum Lache bracht, mi ufgstellt und mir zeigt, was wichtig isch. Danke, dass du du bisch.\n\nFrohi Wiehnachte, ig liebe di sehr fest. ❤️',
     gift: 'Mis Gschänk: Mir mache zäme dr schönscht Tag vo dem Dezember. Du bestimmsch, was mir mache. 🎄' }
